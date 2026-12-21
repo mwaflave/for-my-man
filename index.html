@@ -2,26 +2,22 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Days until we meet</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Days Until We Meet</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Handwritten Google Fonts matching the sketch style -->
+    <!-- Google Fonts: Handwritten romantic styles -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-start: #fdf2f6;
-            --bg-end: #f7dde8;
+            --bg-start: #fdf1f5;
+            --bg-end: #f7dce6;
             --ink: #9b1663;
-            --ink-soft: rgba(155, 22, 99, 0.65);
-            --paper: #fff7fa;
+            --ink-soft: rgba(155, 22, 99, 0.72);
             --paper-shade: #fce8f0;
-            --letter-bg: #fffdfb;
+            --letter-bg: #fffafd;
         }
 
         * {
@@ -104,7 +100,7 @@
             z-index: 1;
         }
 
-        /* The Letter Card that slides out */
+        /* The Letter Card that slides out (completely hidden until opened) */
         .letter {
             position: absolute;
             left: 5%;
@@ -121,8 +117,15 @@
             justify-content: center;
             text-align: center;
             box-shadow: 0 8px 24px rgba(155, 22, 99, 0.12);
-            transform: translateY(0) scale(0.97);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            clip-path: inset(100% 0% 0% 0%);
+            transform: translateY(38%) scale(0.92);
             transition: transform 0.75s cubic-bezier(0.34, 1.35, 0.64, 1),
+                        opacity 0.25s ease,
+                        clip-path 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        visibility 0s linear 0.65s,
                         box-shadow 0.6s ease;
             z-index: 2;
             /* Subtle notebook lines */
@@ -134,10 +137,29 @@
             );
         }
 
+        .letter > * {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
         .envelope-stage.is-open .letter {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            clip-path: inset(-35% -10% 0% -10%);
             transform: translateY(-68%) scale(1.03);
             box-shadow: 0 22px 42px -10px rgba(155, 22, 99, 0.26);
+            transition: transform 0.75s cubic-bezier(0.34, 1.35, 0.64, 1),
+                        opacity 0.3s ease 0.18s,
+                        clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s,
+                        visibility 0s linear 0s,
+                        box-shadow 0.6s ease;
             z-index: 5;
+        }
+
+        .envelope-stage.is-open .letter > * {
+            opacity: 1;
+            transition: opacity 0.35s ease 0.32s;
         }
 
         /* Front pocket flaps (SVG for crisp hand-drawn lines) */
@@ -291,7 +313,7 @@
         <!-- 1. Top Section: Countdown -->
         <header class="w-full text-center pt-2 sm:pt-4">
             <h1 class="font-hand text-[clamp(2.1rem,8vw,3.3rem)] font-semibold leading-tight tracking-tight">
-                days until we meet : <span class="countdown-number font-script" id="days-left">...</span>
+                Days until we meet : <span class="countdown-number font-script" id="days-left">...</span>
             </h1>
             <p id="countdown-subtitle" class="mt-2 text-lg sm:text-xl opacity-75 font-hand">
                 February 25, 2027
@@ -312,7 +334,7 @@
                 <div class="envelope-back"></div>
 
                 <!-- Sliding Letter Card -->
-                <article class="letter" id="letter-card">
+                <article class="letter" id="letter-card" aria-hidden="true">
                     <span class="text-sm sm:text-base uppercase tracking-widest opacity-60 font-hand mb-1" id="letter-day-label">
                         reason n° 1
                     </span>
@@ -344,7 +366,7 @@
                             <path d="M 4 8 Q 210 2 416 8 L 210 148 Z" fill="#fff5f8" stroke="#9b1663" stroke-width="3" stroke-linejoin="round" />
                         </svg>
                         <div class="flap-label font-hand" id="flap-label">
-                            reason n° 1 why I love you
+                            reason n° 1 - why I love you
                         </div>
                         <div class="wax-seal" aria-hidden="true">
                             <!-- Cute hand-drawn heart inside seal -->
@@ -385,8 +407,16 @@
         ===================================================================== */
         const DAILY_REASONS = {
             1: "your smile",
-            // 2: "the way you laugh",
-            // 3: "your kindness",
+            2: "the way your look at me",
+            3: "your comfy shoulder",
+            4: "how you accept my plans even when there’s no plan",
+            5: "you always do your best for me",
+            6: "you stick to what you say",
+            7: "you share with me what you know",
+            8: "you pay attention to my feelings",
+            9: "you’re playful",
+            10: "you share your feelings with me",
+            11: "you cheer me up during hard times",
         };
 
         const DEFAULT_REASON_MESSAGE = "A new reason is waiting for you tomorrow...";
@@ -396,7 +426,7 @@
         const TARGET_DATE = new Date(2027, 1, 25); // February 25, 2027
 
         /**
-         * Returns a Date stripped to local midnight for exact calendar-day math.
+         * Normalizes a Date object to local midnight (00:00:00.000).
          */
         function toLocalMidnight(date) {
             return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -439,7 +469,7 @@
             const letterDayLabelEl = document.getElementById('letter-day-label');
             const letterTextEl = document.getElementById('letter-text');
 
-            flapLabelEl.textContent = `reason n° ${reasonNumber} why I love you`;
+            flapLabelEl.textContent = `reason n° ${reasonNumber} - why I love you`;
             letterDayLabelEl.textContent = `reason n° ${reasonNumber}`;
             letterTextEl.textContent = DAILY_REASONS[reasonNumber] || DEFAULT_REASON_MESSAGE;
         }
@@ -482,12 +512,14 @@
 
         // Interaction wiring
         const envelope = document.getElementById('envelope');
+        const letterCard = document.getElementById('letter-card');
         const closeBtn = document.getElementById('close-btn');
         const tapHint = document.getElementById('tap-hint');
 
         function setEnvelopeOpen(open) {
             envelope.classList.toggle('is-open', open);
             envelope.setAttribute('aria-expanded', String(open));
+            letterCard.setAttribute('aria-hidden', String(!open));
             tapHint.classList.toggle('hint-hidden', open);
 
             if (open) {
